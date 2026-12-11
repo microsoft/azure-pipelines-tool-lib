@@ -4,6 +4,7 @@
   "description": "Azure Pipelines Tool Installer Lib for CI/CD Tasks",
   "main": "tool.js",
   "scripts": {
+    "setup:auth": "artifacts-npm-credprovider",
     "build": "node make.js build",
     "test": "nyc --reporter=cobertura --reporter=html node make.js test",
     "sample": "node make.js sample",
