@@ -1,4 +1,6 @@
 {
+  "loc.messages.TOOL_LIB_InvalidCachePath": "Invalid cache path parameter: %s. Use a safe relative path component.",
+  "loc.messages.TOOL_LIB_InvalidCacheVersion": "Invalid cache version. Use an explicit semantic version.",
   "loc.messages.TOOL_LIB_CachingTool": "Caching tool: %s %s %s",
   "loc.messages.TOOL_LIB_Downloading": "Downloading: %s",
   "loc.messages.TOOL_LIB_ExtractingArchive": "Extracting archive",
