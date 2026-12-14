@@ -27,10 +27,17 @@ In development.  Preview installer tasks soon.
 
 # Build
 
-Once:  
+Install the credential provider once from the public npm registry:
 ```bash
-$ npm install
+$ npm install --global artifacts-npm-credprovider --registry=https://registry.npmjs.org/
 ```
+
+Refresh credentials for the Azure Artifacts feed configured in `.npmrc` and install dependencies from `package-lock.json` (via `npm ci`):
+```bash
+$ npm run setup:auth
+```
+
+Complete the sign-in prompts when requested. Run this command again whenever credentials need refreshing.
 
 Build:  
 ```bash
