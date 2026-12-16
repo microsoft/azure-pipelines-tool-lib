@@ -57,6 +57,9 @@
       <Item ItemId=";loc.messages.TOOL_LIB_InvalidCacheVersion" ItemType="0" PsrId="306" Leaf="true">
         <Str Cat="Text">
           <Val><![CDATA[Invalid cache version. Use an explicit semantic version.]]></Val>
+          <Tgt Cat="Text" Stat="Loc" Orig="New">
+            <Val><![CDATA[缓存版本无效。请使用明确的语义版本。]]></Val>
+          </Tgt>
         </Str>
         <Disp Icon="Str" />
       </Item>
