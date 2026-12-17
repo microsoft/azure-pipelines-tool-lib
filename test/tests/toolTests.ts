@@ -1,7 +1,6 @@
 import assert = require('assert');
 import path = require('path');
 import fs = require('fs');
-import shell = require('shelljs');
 import os = require('os');
 import hm = require('typed-rest-client/Handlers');
 
