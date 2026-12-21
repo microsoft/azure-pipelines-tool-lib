@@ -2,7 +2,6 @@
 import path = require('path');
 import fs = require('fs');
 import nock = require ('nock');
-import shell = require('shelljs');
 import os = require('os');
 
 import * as Mocha from 'mocha';

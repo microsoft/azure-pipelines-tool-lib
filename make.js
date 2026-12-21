@@ -1,24 +1,18 @@
-require('shelljs/make');
 var fs = require('fs');
 var path = require('path');
 var tl = require('azure-pipelines-task-lib/task');
 var os = require('os');
 var xml2js = require('xml2js');
 
-// util functions
 var util = require('./make-util');
-var cp = util.cp;
-var mkdir = util.mkdir;
-var rm = util.rm;
-var test = util.test;
 var run = util.run;
-var rp = util.rp;
 var fail = util.fail;
 var addPath = util.addPath;
 
 // add node modules .bin to the path so we can dictate version of tsc etc...
 var binPath = path.join(__dirname, 'node_modules', '.bin');
-if (!test('-d', binPath)) {
+var binStats = fs.statSync(binPath, { throwIfNoEntry: false });
+if (!binStats || !binStats.isDirectory()) {
     fail('node modules bin not found.  ensure npm install has been run.');
 }
 addPath(binPath);
@@ -28,28 +22,46 @@ var unitPath = path.join(__dirname, '_test', 'units');
 var testPath = path.join(__dirname, '_test', 'tests');
 var cultures = ['en-US', 'de-DE', 'es-ES', 'fr-FR', 'it-IT', 'ja-JP', 'ko-KR', 'ru-RU', 'zh-CN', 'zh-TW'];
 
+var target = Object.create(null);
+var completedTargets = new Set();
+
+function runTarget(name) {
+    if (!target[name]) {
+        console.log('no such target: ' + name);
+        return;
+    }
+
+    if (!completedTargets.has(name)) {
+        completedTargets.add(name);
+        target[name]();
+    }
+}
+
 target.clean = function () {
-    rm('-Rf', buildPath);
-    rm('-Rf', unitPath);
-    rm('-Rf', testPath);
+    for (var directory of [buildPath, unitPath, testPath]) {
+        fs.rmSync(directory, { recursive: true, force: true });
+    }
 };
 
 target.build = function () {
-    target.clean();
-    target.loc();
+    runTarget('clean');
+    runTarget('loc');
 
     run('tsc --version', true);
     run('tsc --outDir ' + buildPath, true);
-    //cp(rp('typings.json'), buildPath);
-    cp(rp('package.json'), buildPath);
-    cp(rp('README.md'), buildPath);
-    cp(rp('LICENSE'), buildPath);
-    cp(rp('Invoke-7zdec.ps1'), buildPath);
-    cp(rp('lib.json'), buildPath);
-    cp('-R', rp('externals'), buildPath);
-    cp('-Rf', rp('Strings'), buildPath);
+    for (var file of ['package.json', 'README.md', 'LICENSE', 'Invoke-7zdec.ps1', 'lib.json']) {
+        fs.copyFileSync(path.join(__dirname, file), path.join(buildPath, file));
+    }
+    for (var directory of ['externals', 'Strings']) {
+        fs.cpSync(path.join(__dirname, directory), path.join(buildPath, directory), { recursive: true });
+    }
+
     // just a bootstrap file to avoid /// in final js and .d.ts file
-    rm(buildPath.replace(/\\/g, '/') + '/index.*');
+    for (var file of fs.readdirSync(buildPath)) {
+        if (file.startsWith('index.')) {
+            fs.rmSync(path.join(buildPath, file));
+        }
+    }
 }
 
 target.loc = function () {
@@ -121,8 +133,7 @@ target.loc = function () {
 }
 
 var runTests = function (testPath) {
-    cp('-R', path.join(__dirname, 'test', 'data'), testPath);
-    //cp('-Rf', rp('test/scripts'), testPath);
+    fs.cpSync(path.join(__dirname, 'test', 'data'), path.join(testPath, 'data'), { recursive: true });
 
     // tool lib requires a 2.115.0 agent or higher
     process.env['AGENT_VERSION'] = '2.115.0';
@@ -155,9 +166,9 @@ target.units = function () {
 }
 
 target.test = function () {
-    target.build();
+    runTarget('build');
 
-    target.units();
+    runTarget('units');
 
     console.log("-------Other Tests-------");
     run('tsc -p ./test/tests --outDir ' + testPath, true);
@@ -353,7 +364,22 @@ target.handoff = function () {
         };
         var builder = new xml2js.Builder(options);
         var xml = builder.buildObject(xliff);
-        mkdir('-p', path.dirname(xliffPath));
+        fs.mkdirSync(path.dirname(xliffPath), { recursive: true });
         fs.writeFileSync(xliffPath, '\ufeff' + xml);
     }
+}
+
+var args = process.argv.slice(2);
+var separator = args.indexOf('--');
+if (separator !== -1) {
+    args = args.slice(0, separator);
+}
+
+if (args.length === 1 && args[0] === '--help') {
+    console.log('Available targets:');
+    for (var name of Object.keys(target)) {
+        console.log('  ' + name);
+    }
+} else {
+    args.forEach(runTarget);
 }
