@@ -44,8 +44,6 @@ Build:
 $ npm run build
 ```
 
-List all build targets with `node make.js --help`.
-
 # Test
 
 To run all tests:
